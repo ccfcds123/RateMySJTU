@@ -151,7 +151,7 @@ function annotateSubRows(localCodeMap) {
     if (ratings.length) {
       appendBadges(teacherCell, ratings, "subRow");
     } else {
-      appendNoRatingBadge(teacherCell, courseName, courseCode);
+      appendNoRatingBadge(teacherCell, courseName, courseCode, teacherName);
     }
     annotated += 1;
   }
@@ -390,35 +390,10 @@ function appendBadges(target, ratings, source) {
   target.setAttribute(MARKED_ATTR, "true");
 }
 
-function appendNoRatingBadge(target, courseName, courseCode) {
+function appendNoRatingBadge(target, courseName, courseCode, teacherName) {
   if (target.querySelector(`.${BADGE_CLASS}`)) return;
 
-  let courseId = null;
-  if (courseName) {
-    // First try to find a rating whose code matches exactly
-    if (courseCode) {
-      for (const rating of Object.values(ratingIndex)) {
-        if (rating.code && rating.code.toUpperCase() === courseCode) {
-          courseId = rating.id;
-          break;
-        }
-      }
-    }
-
-    // Fall back to name-based lookup
-    if (!courseId) {
-      const nameKey = normalizeText(courseName);
-      courseId = ratingIndex[nameKey]?.id;
-      if (!courseId) {
-        for (const key of ratingKeys) {
-          if (key.startsWith(nameKey + "::")) {
-            courseId = ratingIndex[key]?.id;
-            if (courseId) break;
-          }
-        }
-      }
-    }
-  }
+  const courseId = findNoRatingCourseId(courseName, courseCode, teacherName);
 
   const badge = document.createElement(courseId ? "a" : "span");
   badge.className = `${BADGE_CLASS} ${BADGE_NONE_CLASS}`;
@@ -434,6 +409,34 @@ function appendNoRatingBadge(target, courseName, courseCode) {
   target.appendChild(document.createTextNode(" "));
   target.appendChild(badge);
   target.setAttribute(MARKED_ATTR, "true");
+}
+
+// Find the course page for THIS teacher only. A course code like FL2202 is
+// shared by multiple teachers, so matching by code alone would jump to a
+// different teacher teaching the same course (e.g. 沈亚丽 → 王哲希).
+function findNoRatingCourseId(courseName, courseCode, teacherName) {
+  if (!courseName) return null;
+
+  const teacherKeys = splitTeachers(teacherName)
+    .map(normalizeText)
+    .filter(Boolean);
+  if (!teacherKeys.length) return null;
+
+  const nameKey = normalizeText(courseName);
+  const upperCode = courseCode ? courseCode.toUpperCase() : "";
+
+  for (const rating of Object.values(ratingIndex)) {
+    const ratingTeachers = new Set(
+      (rating.teachers || []).map(normalizeText).filter(Boolean)
+    );
+    if (!teacherKeys.some((key) => ratingTeachers.has(key))) continue;
+
+    const codeMatches = upperCode && rating.code?.toUpperCase() === upperCode;
+    const nameMatches = normalizeText(rating.name) === nameKey;
+    if ((codeMatches || nameMatches) && rating.id) return rating.id;
+  }
+
+  return null;
 }
 
 function buildTitle(rating) {
