@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "RateMySJTU",
-  "version": "0.3.0",
-  "description": "在上海交通大学教学信息服务网选课页标注选课社区评分。",
+  "version": "0.4.0",
+  "description": "在上海交通大学教学信息服务网选课页（自主选课 / 推荐选课）标注选课社区评分。",
   "permissions": ["storage", "alarms", "tabs"],
   "host_permissions": [
     "https://course.sjtu.plus/*",
@@ -19,10 +19,11 @@
     },
     {
       "matches": [
-        "https://i.sjtu.edu.cn/xsxk/zzxkyzb_cxZzxkYzbIndex.html*"
+        "https://i.sjtu.edu.cn/xsxk/*"
       ],
       "js": ["src/content.js"],
       "css": ["src/content.css"],
+      "all_frames": true,
       "run_at": "document_idle"
     }
   ],
